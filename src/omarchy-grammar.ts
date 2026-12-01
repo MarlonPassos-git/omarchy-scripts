@@ -99,7 +99,7 @@ async function main(): Promise<void> {
   if (values.stdin && positionals.length) throw new Error("Use --stdin ou texto nos argumentos, não ambos.");
   const path = values.config ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "omarchy-scripts", "grammar.env");
   if (values.configure) { await configure(path); return; }
-  const config = grammarConfig({ ...readSettings(path), ...Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== undefined)) });
+  const config = grammarConfig(readSettings(path));
   if (values.model) config.model = values.model;
   if (values["no-paste"]) config.autoPaste = false;
   if (values.models) { console.log((await listModels(config)).join("\n")); return; }
