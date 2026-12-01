@@ -114,6 +114,7 @@ test("CLI uses a saved configuration and prints only the correction without desk
     for await (const chunk of request) body += chunk;
     assert.equal(request.url, "/v1/chat/completions");
     assert.equal(request.headers.authorization, "Bearer saved-test-key");
+    assert.equal(JSON.parse(body).model, "local-test");
     assert.equal(JSON.parse(body).messages[1].content, "os menino foi na escola");
     if (fail) { response.writeHead(401).end("saved-test-key and private text"); return; }
     response.setHeader("Content-Type", "application/json");
@@ -126,10 +127,16 @@ test("CLI uses a saved configuration and prints only the correction without desk
     assert.ok(address && typeof address === "object");
     const file = join(directory, "grammar.env");
     writeFileSync(file, `OPENAI_API_KEY="saved-test-key"\nOPENAI_BASE_URL="http://127.0.0.1:${address.port}/v1"\nOPENAI_MODEL="local-test"\n`, { mode: 0o600 });
-    const env = { ...process.env };
-    for (const key of ["OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "GRAMMAR_TIMEOUT_MS", "GRAMMAR_AUTO_PASTE"]) delete env[key];
     // Missing Wayland tools ensures stdout mode has no clipboard or keyboard dependency.
-    env.PATH = directory;
+    const env = {
+      ...process.env,
+      PATH: directory,
+      OPENAI_BASE_URL: "http://127.0.0.1:1",
+      OPENAI_API_KEY: "environment-key",
+      OPENAI_MODEL: "environment-model",
+      GRAMMAR_TIMEOUT_MS: "invalid",
+      GRAMMAR_AUTO_PASTE: "invalid",
+    };
     const args = ["src/omarchy-grammar.ts", "--config", file, "--stdout", "os menino foi na escola"];
     const run = promisify(execFile);
     const result = await run(process.execPath, args, { env });
