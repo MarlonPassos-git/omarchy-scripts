@@ -98,6 +98,12 @@ export async function reviseText(text: string, config: GrammarConfig, request = 
   return preserveGrammarFormatting(text, await complete([{ role: "system", content: grammarPrompt }, { role: "user", content: text }], config, request));
 }
 
+function parseHtmlRevision(response: string): unknown {
+  const body = response.trim();
+  const fenced = /^(`{3,}|~{3,})(?:[ \t]*json)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1$/i.exec(body);
+  try { return JSON.parse(fenced?.[2] ?? body) as unknown; } catch { return undefined; }
+}
+
 export async function reviseHtml(text: string, html: string, config: GrammarConfig, request = fetch): Promise<{ text: string; html: string }> {
   const parts = htmlText(html);
   if (!parts.length) throw new Error("O HTML do clipboard não contém texto revisável.");
@@ -106,13 +112,17 @@ Neste modo, a entrada é um array JSON de trechos de um único documento, na ord
 Revise considerando o contexto entre os trechos, preservando o texto de cada trecho separado.
 Trechos com locked=true são código: devolva o texto deles literalmente, sem alterações.
 A saída deve ser somente um array JSON de objetos {"id": número, "text": "texto revisado"}, com os mesmos ids e na mesma ordem. Não devolva HTML nem cercas de Markdown.`;
-  const response = await complete([
-    { role: "system", content: instruction },
-    { role: "user", content: JSON.stringify(parts.map(({ id, text, locked }) => ({ id, text, locked }))) },
-  ], config, request);
-  let result: unknown;
-  try { result = JSON.parse(response); } catch { throw new Error("A API retornou uma revisão de HTML inválida."); }
-  return applyHtmlRevisions(html, text, parts, result);
+  const input = JSON.stringify(parts.map(({ id, text, locked }) => ({ id, text, locked })));
+  const retryInstruction = `${instruction}\nA resposta anterior não pôde ser lida como JSON. Comece com [ e termine com ], sem comentários.`;
+  for (const prompt of [instruction, retryInstruction]) {
+    const response = await complete([
+      { role: "system", content: prompt },
+      { role: "user", content: input },
+    ], config, request);
+    const result = parseHtmlRevision(response);
+    if (result !== undefined) return applyHtmlRevisions(html, text, parts, result);
+  }
+  throw new Error("A API retornou uma revisão de HTML inválida.");
 }
 
 export async function listModels(config: GrammarConfig): Promise<string[]> {
