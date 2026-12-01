@@ -266,6 +266,66 @@ test("a rich clipboard revision keeps its HTML alongside plain text through the 
   assert.equal(state.pastes, 0);
 });
 
+test("copies and pastes rich text when the provider wraps its JSON in Markdown", async () => {
+  const answer = JSON.stringify([{ id: 0, text: "Os meninos foram à escola." }]);
+  for (const content of ["```json\n" + answer + "\n```", "\uFEFF ```\r\n" + answer + "\r\n```\n"]) {
+    const { state, desktop } = session();
+    desktop.readHtml = () => `<strong>${state.primary}</strong>`;
+    desktop.copyHtml = async (text, html) => {
+      assert.equal(html, "<strong>Os meninos foram à escola.</strong>");
+      state.clipboard = text;
+    };
+    let requests = 0;
+    const request: typeof fetch = async () => {
+      requests++;
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+    };
+
+    assert.equal(await reviseSelection(config, desktop, undefined, request), true);
+    assert.equal(requests, 1);
+    assert.equal(state.clipboard, "Os meninos foram à escola.");
+    assert.equal(state.pastes, 1);
+  }
+});
+
+test("retries unreadable rich-text JSON once and only copies a valid revision", async () => {
+  const valid = JSON.stringify([{ id: 0, text: "Os meninos foram à escola." }]);
+  for (const scenario of ["recovers", "still unreadable", "changes the segment ID"] as const) {
+    const { state, desktop } = session();
+    desktop.readHtml = () => `<strong>${state.primary}</strong>`;
+    desktop.copyHtml = async (text, html) => {
+      assert.equal(html, "<strong>Os meninos foram à escola.</strong>");
+      state.clipboard = text;
+    };
+    const unreadable = `Dados inválidos\n${valid}`;
+    const unsafe = '[{"id":1,"text":"Os meninos foram à escola."}]';
+    const second = { recovers: valid, "still unreadable": unreadable, "changes the segment ID": unsafe }[scenario];
+    const answers = [unreadable, second];
+    let requests = 0;
+    const request: typeof fetch = async (_url, options) => {
+      assert.equal(state.clipboard, "clipboard original");
+      assert.equal(state.pastes, 0);
+      const { messages } = JSON.parse(String(options?.body));
+      assert.deepEqual(JSON.parse(messages[1].content), [{ id: 0, text: state.primary, locked: false }]);
+      const content = answers[requests++];
+      assert.ok(content);
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+    };
+
+    const revision = reviseSelection(config, desktop, undefined, request);
+    if (scenario === "recovers") {
+      assert.equal(await revision, true);
+      assert.equal(state.clipboard, "Os meninos foram à escola.");
+      assert.equal(state.pastes, 1);
+    } else {
+      await assert.rejects(revision, /revisão de HTML inválida|trecho de HTML inválido/);
+      assert.equal(state.clipboard, "clipboard original");
+      assert.equal(state.pastes, 0);
+    }
+    assert.equal(requests, 2);
+  }
+});
+
 test("rich clipboard uses the system Python even when PATH selects an incompatible interpreter", async () => {
   const { copyGrammarHtml } = await import("../src/lib/grammar-desktop.ts");
   const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("node:fs");
