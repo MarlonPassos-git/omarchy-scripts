@@ -10,6 +10,8 @@ identifier; commits and internal maintenance are intentionally omitted.
 - Grammar now reads its settings exclusively from its configuration file.
   Users who configured it through environment variables can run `--configure`
   to save their settings.
+- Grammar accepts rich-text revisions returned as JSON in a Markdown code block
+  and retries once when the JSON cannot be read.
 
 ## 2026-11-14
 

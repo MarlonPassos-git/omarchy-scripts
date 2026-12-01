@@ -24,6 +24,8 @@ nodes and copies both HTML and plain text. Paragraphs, lists, links, styles,
 attributes, comments and inline formatting stay in the original HTML. Code and
 preformatted blocks are protected. The destination chooses which representation
 to paste; rich text editors can use HTML and plain inputs use text.
+If the provider returns unreadable JSON for a rich-text revision, Grammar
+requests the revision once more before reporting the error.
 
 The source HTML is parsed with [parse5](https://parse5.js.org/), without rendering
 it. Revised text is escaped before insertion, so model output cannot add HTML
