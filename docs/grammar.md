@@ -96,8 +96,9 @@ Optional settings in `grammar.env`:
 | `GRAMMAR_TIMEOUT_MS` | `30000` | Request timeout, from 1 to 300000 milliseconds. |
 | `GRAMMAR_AUTO_PASTE` | `true` | Set to `false` to always copy without pasting. |
 
-Environment variables override file values; `--model` overrides the configured
-model for a single run. Keys from the old `ai-omarchy` tool are not imported
+Grammar reads these settings exclusively from the configuration file.
+Use `--model` to override the configured model for a single run.
+Keys from the old `ai-omarchy` tool are not imported
 automatically.
 
 ## Troubleshooting

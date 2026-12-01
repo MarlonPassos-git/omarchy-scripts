@@ -3,6 +3,14 @@
 User-facing script changes are grouped by day. Each date is the release
 identifier; commits and internal maintenance are intentionally omitted.
 
+## 2026-12-01
+
+### Changed
+
+- Grammar now reads its settings exclusively from its configuration file.
+  Users who configured it through environment variables can run `--configure`
+  to save their settings.
+
 ## 2026-11-14
 
 ### Changed
