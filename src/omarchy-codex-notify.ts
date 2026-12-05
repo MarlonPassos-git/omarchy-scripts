@@ -472,7 +472,8 @@ export async function main(args: string[]): Promise<number> {
           return 1;
         }
         const connection = status.connected ? "connected" : "reconnecting";
-        console.log(`Observer ${connection}; ${status.threads} interactive sessions.`);
+        const threads = String(status.threads).replace(/[\r\n]/g, "");
+        console.log(`Observer ${connection}; ${threads} interactive sessions.`);
         return 0;
       }
       case "--preview-action": console.log("Preview only; no session was changed."); return 0;
