@@ -15,6 +15,18 @@ from pathlib import Path
 from typing import Any
 
 
+def replace_toml_value(lines: list[str], index: int, key: str, value: str) -> str:
+    # Find the end of a TOML value, including multiline notification arrays.
+    for end in range(index + 1, len(lines) + 1):
+        try:
+            tomllib.loads("".join(lines[index:end]))
+        except tomllib.TOMLDecodeError:
+            continue
+        lines[index:end] = [f"{key} = {value}\n"]
+        return "".join(lines)
+    raise ValueError(f"{key}: expected a valid TOML value")
+
+
 def replace_setting(text: str, section: str, key: str, value: str) -> str:
     lines = text.splitlines(keepends=True)
     current: str | None = ""
@@ -27,17 +39,8 @@ def replace_setting(text: str, section: str, key: str, value: str) -> str:
                 section_start = index + 1
         elif line.lstrip().startswith("[["):
             current = None
-        if current != section or not re.match(rf"^\s*{re.escape(key)}\s*=", line):
-            continue
-        # Find the end of a TOML value, including multiline notification arrays.
-        for end in range(index + 1, len(lines) + 1):
-            try:
-                tomllib.loads("".join(lines[index:end]))
-            except tomllib.TOMLDecodeError:
-                continue
-            lines[index:end] = [f"{key} = {value}\n"]
-            return "".join(lines)
-        raise ValueError(f"{key}: expected a valid TOML value")
+        if current == section and re.match(rf"^\s*{re.escape(key)}\s*=", line):
+            return replace_toml_value(lines, index, key, value)
     if section_start is None:
         return text.rstrip() + f"\n\n[{section}]\n{key} = {value}\n"
     lines.insert(section_start, f"{key} = {value}\n")
@@ -49,6 +52,25 @@ def notification_commands(root: Path) -> tuple[list[str], list[str]]:
     current = ["node", str(handler)]
     legacy = ["python3", str(root / "src" / "omarchy-codex-notify")]
     return current, legacy
+
+
+def write_managed_files(
+    config: Path, original: str, updated: str, hook: Path, hook_original: str | None, hook_content: str
+) -> None:
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S%f")
+    if updated != original:
+        config.parent.mkdir(parents=True, exist_ok=True)
+        if config.exists():
+            shutil.copy2(config, config.with_name(f"{config.name}.bak.omarchy-scripts-{timestamp}"))
+        config.write_text(updated)
+    if hook_content != hook_original:
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        if hook.exists():
+            backups = hook.parent.parent / "backups"
+            backups.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(hook, backups / f"{hook.name}.bak.omarchy-scripts-{timestamp}")
+        hook.write_text(hook_content)
+        hook.chmod(0o755)
 
 
 def main() -> int:
@@ -96,20 +118,7 @@ def main() -> int:
     if dependency.returncode:
         print("node/ws: expected Node.js 24+ and installed ws; run npm install before installing notifications", file=sys.stderr)
         return 1
-    timestamp = datetime.now().strftime("%Y%m%d%H%M%S%f")
-    if updated != original:
-        config.parent.mkdir(parents=True, exist_ok=True)
-        if config.exists():
-            shutil.copy2(config, config.with_name(f"{config.name}.bak.omarchy-scripts-{timestamp}"))
-        config.write_text(updated)
-    if hook_content != hook_original:
-        hook.parent.mkdir(parents=True, exist_ok=True)
-        if hook.exists():
-            backups = hook.parent.parent / "backups"
-            backups.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(hook, backups / f"{hook.name}.bak.omarchy-scripts-{timestamp}")
-        hook.write_text(hook_content)
-        hook.chmod(0o755)
+    write_managed_files(config, original, updated, hook, hook_original, hook_content)
     if not args.no_start:
         subprocess.run(["node", str(root / "src/omarchy-codex-notify.ts"), "--start"], cwd=root, check=True)
     print("Codex notifications configured. " + ("Observer startup skipped (--no-start)." if args.no_start else "Observer started; it will also start at login."))

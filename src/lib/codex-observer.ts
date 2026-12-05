@@ -27,7 +27,7 @@ type ObserverOptions = { home?: string; socketPath?: string; deliver: (notice: N
 export class CodexObserver {
   readonly threads = new Map<string, ThreadState>();
   private rpc?: CodexRpc;
-  private ignored = new Set<string>();
+  private readonly ignored = new Set<string>();
   private connected = false;
   private stopped = false;
   private retry?: NodeJS.Timeout;
@@ -177,47 +177,7 @@ export class CodexObserver {
       return;
     }
     if (event.method === "thread/status/changed" && isObject(params.status)) {
-      const flags = Array.isArray(params.status.activeFlags) ? params.status.activeFlags : [];
-      const waiting = flags.includes("waitingOnApproval") ? "approval" : flags.includes("waitingOnUserInput") ? "input" : undefined;
-      const running = params.status.type === "active";
-      const wasRunning = state.running;
-      if (running && !state.running) {
-        clearTimeout(state.timer); clearTimeout(state.refresh);
-        state.turn = undefined; state.text = undefined; state.last = undefined; state.pending = undefined; state.goalChanged = false;
-        this.options.closeNotice(id);
-      }
-      if (waiting && state.waiting !== waiting) {
-        state.text = undefined; state.waiting = waiting; this.schedule(id, state, waiting);
-        // Subscribe only during a pending interaction, to receive its replayed question.
-        // A permanent subscription would keep closed TUI sessions loaded in the daemon.
-        if (!state.subscribed && this.rpc) {
-          state.subscribed = true;
-          const rpc = this.rpc;
-          try {
-            await rpc.request("thread/resume", { threadId: id, excludeTurns: true });
-            if (!state.waiting || this.stopped || this.threads.get(id) !== state) {
-              state.subscribed = false;
-              await rpc.request("thread/unsubscribe", { threadId: id }).catch(() => {});
-            }
-          } catch {
-            state.subscribed = false;
-            await rpc.request("thread/unsubscribe", { threadId: id }).catch(() => {});
-          }
-        }
-      }
-      if (!waiting && state.waiting) {
-        clearTimeout(state.timer); state.pending = undefined; this.options.closeNotice(id);
-        state.waiting = undefined; state.last = undefined;
-        if (state.subscribed && this.rpc) {
-          state.subscribed = false;
-          await this.rpc.request("thread/unsubscribe", { threadId: id }).catch(() => {});
-        }
-      }
-      state.running = running;
-      if (!running && (wasRunning || params.status.type === "systemError")) {
-        clearTimeout(state.refresh);
-        state.refresh = setTimeout(() => { void this.refreshTurn(id, state); }, 100);
-      }
+      await this.handleStatusChange(id, state, params.status);
       return;
     }
     if (event.method === "tool/requestUserInput" || event.method === "item/tool/requestUserInput" || event.method === "mcpServer/elicitation/request") {
@@ -226,8 +186,63 @@ export class CodexObserver {
     if (typeof event.method === "string" && event.method.endsWith("/requestApproval")) {
       state.waiting = "approval"; this.schedule(id, state, "approval"); return;
     }
-    if (event.method !== "turn/completed" || !isObject(params.turn)) return;
-    const turn = params.turn;
+    if (event.method === "turn/completed" && isObject(params.turn)) this.completeTurn(id, state, params.turn);
+  }
+
+  private async subscribeToInteraction(id: string, state: ThreadState, rpc: CodexRpc): Promise<void> {
+    // A permanent subscription would keep closed TUI sessions loaded in the daemon.
+    state.subscribed = true;
+    try {
+      await rpc.request("thread/resume", { threadId: id, excludeTurns: true });
+      if (state.waiting && !this.stopped && this.threads.get(id) === state) return;
+    } catch { /* An unsuccessful or obsolete subscription still needs cleanup. */ }
+    state.subscribed = false;
+    await rpc.request("thread/unsubscribe", { threadId: id }).catch(() => {});
+  }
+
+  private async handleStatusChange(id: string, state: ThreadState, status: JsonObject): Promise<void> {
+    const flags = Array.isArray(status.activeFlags) ? status.activeFlags : [];
+    let interaction: NoticeKind | undefined;
+    if (flags.includes("waitingOnApproval")) interaction = "approval";
+    else if (flags.includes("waitingOnUserInput")) interaction = "input";
+    const running = status.type === "active";
+    const wasRunning = state.running;
+    if (running && !wasRunning) {
+      clearTimeout(state.timer);
+      clearTimeout(state.refresh);
+      state.turn = undefined;
+      state.text = undefined;
+      state.last = undefined;
+      state.pending = undefined;
+      state.goalChanged = false;
+      this.options.closeNotice(id);
+    }
+    if (interaction && state.waiting !== interaction) {
+      state.text = undefined;
+      state.waiting = interaction;
+      this.schedule(id, state, interaction);
+      // Subscribe during a pending interaction to receive its replayed question.
+      if (!state.subscribed && this.rpc) await this.subscribeToInteraction(id, state, this.rpc);
+    }
+    if (!interaction && state.waiting) {
+      clearTimeout(state.timer);
+      state.pending = undefined;
+      this.options.closeNotice(id);
+      state.waiting = undefined;
+      state.last = undefined;
+      if (state.subscribed && this.rpc) {
+        state.subscribed = false;
+        await this.rpc.request("thread/unsubscribe", { threadId: id }).catch(() => {});
+      }
+    }
+    state.running = running;
+    if (!running && (wasRunning || status.type === "systemError")) {
+      clearTimeout(state.refresh);
+      state.refresh = setTimeout(() => { void this.refreshTurn(id, state); }, 100);
+    }
+  }
+
+  private completeTurn(id: string, state: ThreadState, turn: JsonObject): void {
     if (typeof turn.id === "string") state.turn = turn.id;
     state.running = false;
     const items = Array.isArray(turn.items) ? turn.items : [];
@@ -236,9 +251,14 @@ export class CodexObserver {
     if (turn.status === "failed") {
       state.text = isObject(turn.error) && typeof turn.error.message === "string" ? turn.error.message : undefined;
       const code = isObject(turn.error) ? turn.error.codexErrorInfo : undefined;
-      const kind = state.goal === "budgetLimited" || code === "sessionBudgetExceeded" ? "budget"
-        : state.goal === "usageLimited" || code === "usageLimitExceeded" || code === "rateLimitExceeded" ? "usage" : "failed";
-      this.schedule(id, state, kind); return;
+      if (state.goal === "budgetLimited" || code === "sessionBudgetExceeded") {
+        this.schedule(id, state, "budget");
+      } else if (state.goal === "usageLimited" || code === "usageLimitExceeded" || code === "rateLimitExceeded") {
+        this.schedule(id, state, "usage");
+      } else {
+        this.schedule(id, state, "failed");
+      }
+      return;
     }
     if (turn.status === "interrupted") { this.schedule(id, state, "interrupted"); return; }
     if (turn.status !== "completed") return;
