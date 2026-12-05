@@ -154,6 +154,8 @@ for extension in ["doc", "docx", "ppt", "pptx", "DOCX", "PPTX"]:
 assert pattern.search("~/Downloads/example.docx.exe") is None
 
 assert pattern.search("https://example.com/docs/").group() == "https://example.com/docs/"
+chrome_url = "chrome://inspect/#remote-debugging"
+assert pattern.search(f"Open `{chrome_url}` in Chrome").group() == chrome_url
 assert pattern.search("src/folder/") is None
 
 code_hint = next(h for h in config["hints"]["enabled"] if h["binding"]["key"] == "Y")

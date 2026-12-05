@@ -108,3 +108,13 @@ test("preserves Obsidian protocol links for the desktop handler", () => {
   const target = "obsidian://open?vault=Notes&file=example";
   assert.deepEqual(resolveHintAction(target), { program: "xdg-open", args: [target] });
 });
+
+test("routes Chrome links with their fragment to the Chrome address bar", () => {
+  const target = "chrome://inspect/#remote-debugging";
+  assert.deepEqual(resolveHintAction(target), { chromeUrl: target });
+});
+
+test("excludes line breaks from Chrome address bar input", () => {
+  const target = "chrome://inspect/#remote-debugging\n";
+  assert.deepEqual(resolveHintAction(target), { program: "xdg-open", args: [target] });
+});
