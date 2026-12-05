@@ -3,6 +3,13 @@
 User-facing script changes are grouped by day. Each date is the release
 identifier; commits and internal maintenance are intentionally omitted.
 
+## 2026-12-05
+
+### Added
+
+- Alacritty link hints open `chrome://` URLs in a new Google Chrome tab
+  by clicking or pressing `Ctrl+Shift+O`.
+
 ## 2026-12-01
 
 ### Changed

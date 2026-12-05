@@ -6,10 +6,13 @@ replacing Omarchy's main Alacritty configuration:
 - `Ctrl+Shift+O` highlights URLs and local file paths printed in the terminal.
 - Click a directory path ending in `/`, such as `~/Pictures/screenshots/`, to
   open it in the default file manager. Directory paths also support keyboard hints.
-- Files, directories, and links open through `xdg-open`, using the desktop's
+- Files, directories, and other links open through `xdg-open`, using the desktop's
   default application for each MIME type or URL protocol. This includes images,
   videos, Markdown, PDFs, Word (`.doc`, `.docx`), PowerPoint (`.ppt`, `.pptx`),
   audio, archives, and `obsidian://` links.
+- Click an internal Chrome link such as `chrome://inspect/#remote-debugging`
+  or select it with `Ctrl+Shift+O` to open it in a new Google Chrome tab.
+  Chrome links require `google-chrome-stable`, `hyprctl`, and `wtype`.
 - To open a saved recording, press `Ctrl+Shift+O` and type the hint label shown
   beside its path (for example, a Jam `recording.mp4`).
 - `file://` URLs, surrounding delimiters, and trailing sentence punctuation are
@@ -51,8 +54,8 @@ enables both hint shortcuts, and the uninstaller removes both command symlinks.
 
 ## Default applications
 
-The hint command follows the desktop associations instead of selecting an editor
-or viewer itself. Change them in the file manager's **Open With** settings or with
+The hint command uses desktop associations for files, directories, and standard
+links. Change them in the file manager's **Open With** settings or with
 `xdg-mime`. For example, to open Markdown in Omawrite:
 
 ```bash
