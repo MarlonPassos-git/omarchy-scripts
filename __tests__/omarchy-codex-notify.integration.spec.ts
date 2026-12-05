@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
+import { createServer as createBridgeServer } from "node:net";
 import { once } from "node:events";
 import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
@@ -12,6 +14,26 @@ import test from "node:test";
 import type { TestContext } from "node:test";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+test("reports observer counts only when the bridge returns valid status data", async (context) => {
+  const directory = mkdtempSync(join(tmpdir(), "codex-status-"));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const identity = createHash("sha256").update(directory).digest("hex").slice(0, 12);
+  const socketPath = join(directory, `omarchy-codex-${process.getuid?.() ?? "user"}-${identity}.sock`);
+  let status: unknown = { connected: true, threads: 3 };
+  const server = createBridgeServer((socket) => {
+    socket.once("data", () => socket.end(JSON.stringify(status) + "\n"));
+  });
+  server.listen(socketPath);
+  await once(server, "listening");
+  context.after(() => new Promise<void>((resolve) => { server.close(() => resolve()); }));
+  const run = () => promisify(execFile)(process.execPath, [join(ROOT, "src/omarchy-codex-notify.ts"), "--status"], {
+    env: { ...process.env, CODEX_HOME: directory, XDG_RUNTIME_DIR: directory },
+  });
+  assert.equal((await run()).stdout, "Observer connected; 3 interactive sessions.\n");
+  status = { connected: true, threads: "untrusted status" };
+  await assert.rejects(run(), { code: 1, stdout: "Observer is not running.\n" });
+});
 
 function executable(path: string, source: string): void {
   writeFileSync(path, `#!/usr/bin/env node\n${source}`);

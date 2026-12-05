@@ -1,11 +1,41 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { grammarConfig, reviseSelection, reviseText, selectedText } from "../src/lib/grammar.ts";
+import { grammarConfig, listModels, readSettings, reviseSelection, reviseText, selectedText } from "../src/lib/grammar.ts";
 import type { Desktop } from "../src/lib/grammar.ts";
 
 const config = grammarConfig({ OPENAI_API_KEY: "test-secret", OPENAI_BASE_URL: "https://example.com/v1/", OPENAI_MODEL: "test-model" });
 const completed: typeof fetch = async () => Response.json({ choices: [{ message: { content: "Os meninos foram à escola." }, finish_reason: "stop" }] });
+
+test("loads a regular settings file and rejects a directory", async (context) => {
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const directory = mkdtempSync(join(tmpdir(), "grammar-settings-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const missing = join(directory, "grammar.env");
+  assert.deepEqual(readSettings(missing), {});
+  assert.throws(() => readSettings(directory), /arquivo regular/);
+  writeFileSync(missing, "OPENAI_MODEL=local-test\n");
+  assert.deepEqual(readSettings(missing), { OPENAI_MODEL: "local-test" });
+});
+
+test("lists valid model names in alphabetical order", async () => {
+  const request: typeof fetch = async (url) => {
+    assert.equal(url, "https://example.com/v1/models");
+    return Response.json({ data: [{ id: "zeta" }, { id: "beta" }, { id: 7 }, null, { id: "alpha" }] });
+  };
+  assert.deepEqual(await listModels(config, request), ["alpha", "beta", "zeta"]);
+  await assert.rejects(listModels(config, async () => Response.json({ data: null })), /lista de modelos inválida/);
+});
+
+test("preserves nested quote lists and link destinations during a revision", async () => {
+  const text = "> > 1. [x] Veja [o guia](./guia.md).\n> - As casas caiu.";
+  const output = "> > 1. [x] Consulte [o guia](./guia.md).\n> - As casas caíram.";
+  const response = (content: string): typeof fetch => async () =>
+    Response.json({ choices: [{ message: { content }, finish_reason: "stop" }] });
+  assert.equal(await reviseText(text, config, response(output)), output);
+  await assert.rejects(reviseText(text, config, response(output.replace("./guia.md", "./outro.md"))), /formatação/);
+});
 
 function session() {
   const state = { window: "0x1", clipboard: "clipboard original", primary: "os menino foi na escola", pastes: 0 };
