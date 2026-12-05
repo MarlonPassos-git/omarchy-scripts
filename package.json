@@ -14,7 +14,8 @@
     "typecheck:python": "pyright",
     "test:shell": "for suite in __tests__/*.spec.sh; do bash \"$suite\" || exit; done",
     "lint": "biome lint --diagnostic-level=error .",
-    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage/lcov.info __tests__/*.spec.ts"
+    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage/lcov.info __tests__/*.spec.ts",
+    "test:coverage:python": "mkdir -p coverage && python3 -m coverage erase && python3 -m coverage run __tests__/install-codex-notifications.integration.spec.py && python3 -m coverage combine && python3 -m coverage xml -o coverage/python.xml"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.4",

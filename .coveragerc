@@ -1,0 +1,8 @@
+[run]
+branch = true
+data_file = coverage/.coverage
+patch = subprocess
+relative_files = true
+source =
+    scripts
+    src
