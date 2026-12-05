@@ -2,16 +2,16 @@
 """Configure Codex notifications using this clone; preserve unrelated TOML."""
 
 import argparse
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import re
-import shutil
 import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 

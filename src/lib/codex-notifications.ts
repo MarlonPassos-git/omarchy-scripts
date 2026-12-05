@@ -10,6 +10,7 @@ export function isObject(value: unknown): value is JsonObject {
 }
 
 export function compact(text: string, limit: number): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: Notification text must omit control characters.
   const normalized = text.replace(/[\x00-\x1f\x7f-\x9f]/g, " ").trim().replace(/\s+/g, " ");
   return normalized.length <= limit ? normalized : `${normalized.slice(0, limit - 1).trimEnd()}…`;
 }

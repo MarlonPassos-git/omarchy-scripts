@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { grammarConfig, reviseSelection, reviseText, selectedText } from "../src/lib/grammar.ts";
 import type { Desktop } from "../src/lib/grammar.ts";
@@ -22,7 +23,7 @@ test("corrects the selection through the configured endpoint and pastes the comp
   const { state, desktop } = session();
   const request: typeof fetch = async (url, options) => {
     assert.equal(url, "https://example.com/v1/chat/completions");
-    assert.equal((options?.headers as Record<string, string>).Authorization, "Bearer test-secret");
+    assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer test-secret");
     const body = JSON.parse(String(options?.body));
     assert.equal(body.model, "test-model");
     assert.equal(body.messages[0].role, "system");
@@ -183,7 +184,6 @@ test("Luna revisions disable reasoning for endpoints that add function tools", a
 
 test("clipboard copying completes while the background owner retains its output handles", async () => {
   const { copyGrammarText } = await import("../src/lib/grammar-desktop.ts");
-  const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const directory = mkdtempSync(join(tmpdir(), "grammar-clipboard-test-"));
@@ -208,11 +208,19 @@ owner.unref();
   } finally {
     if (previousPath === undefined) delete process.env.PATH;
     else process.env.PATH = previousPath;
-    try { process.kill(Number(readFileSync(ownerPid, "utf8")), "SIGTERM"); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
-    rmSync(directory, { recursive: true });
+    cleanupClipboardOwner(directory, ownerPid);
   }
 });
+
+function cleanupClipboardOwner(directory: string, ownerPid: string): void {
+  try {
+    process.kill(Number(readFileSync(ownerPid, "utf8")), "SIGTERM");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+}
 
 test("retains original CRLF, boundary whitespace, Markdown hard breaks and protected content", async () => {
   const text = '\r\n  Oi pessoal  \r\n\r\n  - os menino foi\r\n  - veja [o guia](./docs/guia.md) e `npm run typecheck`\r\n\r\n```ts\nconst value = "nao alterar";\n```\r\n';

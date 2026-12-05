@@ -12,9 +12,13 @@
     "typecheck": "npm run typecheck:typescript && npm run typecheck:python",
     "typecheck:typescript": "tsc --noEmit",
     "typecheck:python": "pyright",
-    "test:shell": "for suite in __tests__/*.spec.sh; do bash \"$suite\" || exit; done"
+    "test:shell": "for suite in __tests__/*.spec.sh; do bash \"$suite\" || exit; done",
+    "lint": "biome lint --diagnostic-level=error .",
+    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage/lcov.info __tests__/*.spec.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.4",
+    "@m-p-toolkit/biome-config": "2.0.0",
     "@types/node": "24.13.4",
     "@types/ws": "8.18.2",
     "pyright": "1.1.414",
