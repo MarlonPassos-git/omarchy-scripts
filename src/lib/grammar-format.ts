@@ -45,11 +45,11 @@ function protectedParts(line: string): string[] {
 
 type Fence = { marker: string; length: number };
 
-function nextFence(current: Fence | undefined, delimiter: RegExpExecArray | null): Fence | undefined {
+function nextFence(current: Fence | undefined, delimiter: RegExpExecArray | null, source: string): Fence | undefined {
   if (!delimiter) return current;
   const marker = delimiter[1];
   if (!current) return { marker: marker[0], length: marker.length };
-  return marker.startsWith(current.marker) && marker.length >= current.length && !delimiter[2].trim()
+  return marker.startsWith(current.marker) && marker.length >= current.length && !source.slice(delimiter[0].length).trim()
     ? undefined : current;
 }
 
@@ -74,10 +74,10 @@ export function preserveGrammarFormatting(original: string, revision: string): s
   let fence: Fence | undefined;
   const revisedLines = sourceLines.map((source) => {
     const revised = source.trim() ? meaningful[cursor++] : source;
-    const delimiter = /^[\t ]*(`{3,}|~{3,})(.*)$/.exec(source);
+    const delimiter = /^[\t ]*(`{3,}|~{3,})/.exec(source);
     if (!fence && !delimiter) return preserveLine(source, revised);
     if (source !== revised) formattingError();
-    fence = nextFence(fence, delimiter);
+    fence = nextFence(fence, delimiter, source);
     return source;
   });
   const endings = original.match(/\r\n|\n|\r/g) ?? [];
