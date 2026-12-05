@@ -466,8 +466,14 @@ export async function main(args: string[]): Promise<number> {
       case "--stop": await bridgeRequest({ method: "stop" }); return 0;
       case "--status": {
         const status = await bridgeRequest({ method: "status" });
-        console.log(status ? `Observer ${status.connected ? "connected" : "reconnecting"}; ${status.threads} interactive sessions.` : "Observer is not running.");
-        return status ? 0 : 1;
+        if (!status || typeof status.connected !== "boolean" || typeof status.threads !== "number" ||
+            !Number.isSafeInteger(status.threads) || status.threads < 0) {
+          console.log("Observer is not running.");
+          return 1;
+        }
+        const connection = status.connected ? "connected" : "reconnecting";
+        console.log(`Observer ${connection}; ${status.threads} interactive sessions.`);
+        return 0;
       }
       case "--preview-action": console.log("Preview only; no session was changed."); return 0;
     }
