@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { preserveGrammarFormatting } from "./grammar-format.ts";
 import { htmlText, applyHtmlRevisions } from "./grammar-html.ts";
@@ -22,11 +22,16 @@ export type GrammarConfig = {
 };
 
 export function readSettings(path: string): Record<string, string> {
+  let descriptor: number | undefined;
   try {
-    return Object.fromEntries(Object.entries(parseEnv(readFileSync(path, "utf8"))).filter((entry): entry is [string, string] => entry[1] !== undefined));
+    descriptor = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+    if (!fstatSync(descriptor).isFile()) throw new Error("Esperado um arquivo regular.");
+    return Object.fromEntries(Object.entries(parseEnv(readFileSync(descriptor, "utf8"))).filter((entry): entry is [string, string] => entry[1] !== undefined));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw new Error("Não foi possível ler a configuração do Grammar.", { cause: error });
+    throw new Error("Não foi possível ler a configuração do Grammar. Use um arquivo regular.", { cause: error });
+  } finally {
+    if (descriptor !== undefined) closeSync(descriptor);
   }
 }
 
@@ -46,7 +51,10 @@ export function grammarConfig(settings: Record<string, string | undefined>): Gra
   }
   const autoPaste = settings.GRAMMAR_AUTO_PASTE ?? "true";
   if (!["true", "false"].includes(autoPaste)) throw new Error(`GRAMMAR_AUTO_PASTE inválido: ${autoPaste}; esperado true ou false.`);
-  return { apiKey, baseUrl: url.href.replace(/\/+$/, ""), model, timeoutMs, autoPaste: autoPaste === "true" };
+  const href = url.href;
+  let end = href.length;
+  while (href[end - 1] === "/") end--;
+  return { apiKey, baseUrl: href.slice(0, end), model, timeoutMs, autoPaste: autoPaste === "true" };
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -125,10 +133,12 @@ A saída deve ser somente um array JSON de objetos {"id": número, "text": "text
   throw new Error("A API retornou uma revisão de HTML inválida.");
 }
 
-export async function listModels(config: GrammarConfig): Promise<string[]> {
-  const result = record(await apiRequest(config, "models"));
+export async function listModels(config: GrammarConfig, request = fetch): Promise<string[]> {
+  const result = record(await apiRequest(config, "models", undefined, request));
   if (!Array.isArray(result.data)) throw new Error("A API retornou uma lista de modelos inválida.");
-  return result.data.map((item: unknown) => record(item).id).filter((id): id is string => typeof id === "string").sort();
+  return result.data.map((item: unknown) => record(item).id)
+    .filter((id): id is string => typeof id === "string")
+    .sort((first, second) => first.localeCompare(second));
 }
 
 export type Desktop = {

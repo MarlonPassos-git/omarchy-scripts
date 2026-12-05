@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 /** Remove hint presentation only; preserve shell quotes, punctuation and spacing. */
 export function normalizeCodeHint(rawTarget: string): string {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: Clipboard hints must reject control characters.
-  if (/[\r\n\x00-\x1f\x7f]/u.test(rawTarget.replaceAll("\t", ""))) {
+  if (/[\x00-\x1f\x7f]/u.test(rawTarget.replaceAll("\t", ""))) {
     throw new Error("hint: expected one command line without control characters");
   }
 
