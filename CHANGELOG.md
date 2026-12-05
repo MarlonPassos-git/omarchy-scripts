@@ -10,6 +10,11 @@ identifier; commits and internal maintenance are intentionally omitted.
 - Alacritty link hints open `chrome://` URLs in a new Google Chrome tab
   by clicking or pressing `Ctrl+Shift+O`.
 
+### Changed
+
+- Grammar validates configuration files and lists models in alphabetical order.
+- Codex notifications validate observer status and use an updated WebSocket dependency.
+
 ## 2026-12-01
 
 ### Changed
