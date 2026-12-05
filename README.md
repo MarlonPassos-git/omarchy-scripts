@@ -1,5 +1,7 @@
 # Omarchy Scripts
 
+[![SonarQube Cloud Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=MarlonPassos-git_omarchy-scripts&metric=alert_status)](https://sonarcloud.io/summary/overall?id=MarlonPassos-git_omarchy-scripts)
+
 Personal scripts and integrations for [Omarchy](https://omarchy.org/) and
 [Hyprland](https://hypr.land/).
 
