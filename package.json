@@ -3,30 +3,25 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=26 <27"
   },
   "scripts": {
-    "test": "npm run test:typescript && npm run test:python && npm run test:shell",
-    "test:typescript": "node --test __tests__/*.spec.ts",
-    "test:python": "python3 __tests__/install-codex-notifications.integration.spec.py",
-    "typecheck": "npm run typecheck:typescript && npm run typecheck:python",
-    "typecheck:typescript": "tsc --noEmit",
-    "typecheck:python": "pyright",
-    "test:shell": "for suite in __tests__/*.spec.sh; do bash \"$suite\" || exit; done",
+    "test": "node --test __tests__/*.spec.ts",
+    "typecheck": "tsc --noEmit",
     "lint": "biome lint --diagnostic-level=error .",
-    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage/lcov.info __tests__/*.spec.ts",
-    "test:coverage:python": "mkdir -p coverage && python3 -m coverage erase && python3 -m coverage run __tests__/install-codex-notifications.integration.spec.py && python3 -m coverage combine && python3 -m coverage xml -o coverage/python.xml"
+    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-include='scripts/**/*.ts' --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage/lcov.info __tests__/*.spec.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.4",
     "@m-p-toolkit/biome-config": "2.0.0",
-    "@types/node": "24.13.4",
+    "@types/node": "26.6.11",
     "@types/ws": "8.18.2",
-    "pyright": "1.1.414",
     "typescript": "7.0.2"
   },
   "dependencies": {
+    "koffi": "3.4.0",
     "parse5": "8.1.1",
+    "smol-toml": "1.9.1",
     "ws": "8.23.1"
   }
 }
