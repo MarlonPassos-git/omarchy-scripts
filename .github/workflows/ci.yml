@@ -18,7 +18,31 @@ concurrency:
 
 jobs:
   validation:
-    name: Lint, types and tests
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: Lint
+            script: lint
+          - check: TypeCheck
+            script: typecheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run "$CHECK_SCRIPT"
+        env:
+          CHECK_SCRIPT: ${{ matrix.script }}
+
+  coverage:
+    name: Tests and SonarQube Cloud
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,11 +53,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - name: Lint TypeScript with Biome
-        run: npm run lint
-      - name: Check TypeScript types
-        run: npm run typecheck
+      - run: npm ci --ignore-scripts
       - name: Run tests and generate coverage
         run: npm run test:coverage
       - name: Analyze with SonarQube Cloud
