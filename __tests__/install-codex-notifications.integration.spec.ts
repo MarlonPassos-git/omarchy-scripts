@@ -57,3 +57,17 @@ test("refuses to overwrite a personal Codex notifier or a personal post-boot hoo
   assert.equal(readFileSync(config, "utf8"), 'model = "test"\n');
   assert.equal(readFileSync(hook, "utf8"), "#!/bin/sh\necho personal\n");
 });
+
+test("inserts a root notification setting while preserving CRLF and an unterminated table header", (context) => {
+  const fixture = systemFixture(context);
+  const codexHome = join(fixture.directory, "codex");
+  const config = join(codexHome, "config.toml");
+  mkdirSync(codexHome, { recursive: true });
+  writeFileSync(config, '# keep this comment\r\nmodel = "test"\r\n[tui] # keep this too');
+  const result = fixture.run("scripts/install-codex-notifications.ts", ["--no-start"], { CODEX_HOME: codexHome });
+  assert.equal(result.status, 0, result.stderr);
+  const updated = readFileSync(config, "utf8");
+  assert.ok(updated.includes('# keep this comment\r\nmodel = "test"\r\n[tui] # keep this too\n'));
+  assert.deepEqual(parse(updated).notify, [process.execPath, join(ROOT, "src/omarchy-codex-notify.ts")]);
+  assert.equal((parse(updated).tui as { notifications: boolean }).notifications, false);
+});

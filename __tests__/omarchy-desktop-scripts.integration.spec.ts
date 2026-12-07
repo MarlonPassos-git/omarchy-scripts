@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { systemFixture } from "./system-fixture.ts";
@@ -32,6 +32,32 @@ test("rejects invalid focused-window geometry before capturing anything", (conte
   assert.equal(result.status, 1);
   assert.match(result.stderr, /activewindow must include/);
   assert.equal(existsSync(join(fixture.directory, "Pictures")), false);
+});
+
+test("resolves Hyprland through a trusted symlink and skips unsafe PATH entries", (context) => {
+  const fixture = systemFixture(context);
+  const bin = join(fixture.directory, "bin");
+  const shared = join(fixture.directory, "shared");
+  const writable = join(fixture.directory, "writable");
+  const commands = join(fixture.directory, "commands");
+  mkdirSync(shared);
+  chmodSync(shared, 0o777);
+  mkdirSync(writable);
+  mkdirSync(commands);
+  const marker = join(fixture.directory, "unexpected-command");
+  const mock = "#!/bin/sh\nprintf unexpected > \"$UNEXPECTED_COMMAND\"\n";
+  writeFileSync(join(shared, "hyprctl"), mock, { mode: 0o755 });
+  writeFileSync(join(writable, "hyprctl"), mock, { mode: 0o755 });
+  chmodSync(join(writable, "hyprctl"), 0o777);
+  fixture.fake("hyprctl", 'console.log(JSON.stringify({at:[0,0],size:[0,400]}))');
+  symlinkSync(join(bin, "hyprctl"), join(commands, "hyprctl"));
+  const result = fixture.run("src/omarchy-capture-active-window.ts", [], {
+    PATH: `./bin::${shared}:${writable}:${commands}`,
+    UNEXPECTED_COMMAND: marker,
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /activewindow must include/);
+  assert.equal(existsSync(marker), false);
 });
 
 test("toggles only the current workspace using the Hyprland Lua API", (context) => {

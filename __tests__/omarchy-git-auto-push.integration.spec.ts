@@ -26,6 +26,7 @@ switch (command + " " + arg) {
   writeFileSync(config, `work|${fixture.directory}/repo|bitbucket.org/team/example\n`);
   return {
     push,
+    configure: (content: string) => writeFileSync(config, content),
     run: (overrides: NodeJS.ProcessEnv = {}) => fixture.run("src/omarchy-git-auto-push.ts", ["--dry-run"], {
       GIT_AUTO_PUSH_CONFIG: config, TEST_PUSH: push, TEST_BRANCH: "feature/demo",
       TEST_UPSTREAM: "origin/feature/demo", TEST_REMOTE: REMOTE, TEST_DIVERGENCE: "2 0", ...overrides,
@@ -60,5 +61,34 @@ test("refuses changed or multiple push destinations", (context) => {
   const multiple = fake.run({ TEST_REMOTE: `${REMOTE}\ngit@example.org:other/repo.git` });
   assert.equal(multiple.status, 1);
   assert.match(multiple.stderr, /exactly one supported push URL/);
+  assert.equal(existsSync(fake.push), false);
+});
+
+test("skips repositories without a usable tracking branch and rejects invalid divergence", (context) => {
+  const fake = gitFixture(context);
+  const cases = [
+    [{ TEST_BRANCH: "" }, 0, /detached HEAD/],
+    [{ TEST_UPSTREAM: "" }, 0, /no upstream/],
+    [{ TEST_UPSTREAM: "origin" }, 1, /expected a remote tracking branch/],
+    [{ TEST_UPSTREAM: "mirror/feature/demo" }, 0, /work remote is mirror/],
+    [{ TEST_UPSTREAM: "origin/another" }, 0, /upstream branch is another/],
+    [{ TEST_DIVERGENCE: "0 0" }, 0, /already up to date/],
+    [{ TEST_DIVERGENCE: "unknown" }, 1, /unreadable upstream divergence/],
+  ] as const;
+  for (const [environment, status, message] of cases) {
+    const result = fake.run(environment);
+    assert.equal(result.status, status, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, message);
+    assert.equal(existsSync(fake.push), false);
+  }
+});
+
+test("counts invalid configuration entries while ignoring blank lines and comments", (context) => {
+  const fake = gitFixture(context);
+  fake.configure("\n  # skip\nmissing-fields\nunknown|/repo|example.org/repo\n");
+  const result = fake.run();
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /expected policy\|path\|destination/);
+  assert.match(result.stderr, /expected personal or work/);
   assert.equal(existsSync(fake.push), false);
 });

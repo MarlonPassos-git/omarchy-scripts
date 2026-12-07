@@ -17,13 +17,14 @@ test("installs and uninstalls personal Lua bindings, Alacritty hints and the ret
   fixture.fake("hyprctl", "process.exitCode = 0;");
   const original = 'general.import = ["~/theme.toml",]\n[font]\nsize = 12\n';
   writeFileSync(config, original);
-  writeFileSync(bindings, '-- private binding\n');
+  writeFileSync(bindings, "-- private binding\n \t\n\t \n");
   const installed = fixture.run("scripts/install.ts");
   assert.equal(installed.status, 0, installed.stderr);
   assert.equal(lstatSync(retired, { throwIfNoEntry: false }), undefined);
   assert.equal(readlinkSync(hint), join(ROOT, "src/omarchy-open-terminal-hint.ts"));
   assert.equal(readlinkSync(fragment), join(ROOT, "config/alacritty/omarchy-scripts.toml"));
   const generated = readFileSync(bindings, "utf8");
+  assert.ok(generated.startsWith("-- private binding\n\n-- BEGIN omarchy-scripts\n"));
   assert.match(generated, /hl\.unbind\("SUPER \+ SHIFT \+ PRINT"\)/);
   assert.match(generated, /o\.bind\("SUPER \+ SHIFT \+ PRINT", "Active window screenshot", ".*omarchy-capture-active-window\.ts"\)/);
   assert.match(generated, /omarchy-layout-main-two-stack\.ts/);
