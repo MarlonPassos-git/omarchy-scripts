@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/node
 
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";

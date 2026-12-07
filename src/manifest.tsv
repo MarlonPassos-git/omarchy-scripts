@@ -1,8 +1,7 @@
 # script	title	description	modifiers	key	dependencies	args
-omarchy-codex-notify.ts	Codex notifications	Show Codex response, goal, interruption, failure, and interaction notifications with session actions.	NONE	NONE	node>=24,codex,omarchy,hyprctl	-
-omarchy-capture-active-window.sh	Active window screenshot	Capture the active Hyprland window, save it to Pictures, copy it to the clipboard, and notify with the saved path.	SUPER SHIFT	PRINT	hyprctl,jq,grim,wl-copy,omarchy
-omarchy-layout-main-two-stack.sh	Main + side stack layout	Toggle the current workspace between dwindle and a master layout with the focused window on the left and the other windows stacked on the right.	SUPER ALT	L	hyprctl,jq,notify-send
-omarchy-open-terminal-hint.ts	Alacritty terminal hint	Open files, directories, and links with desktop defaults, and Chrome links in Google Chrome.	NONE	NONE	node>=24,alacritty,xdg-open,perl-file-mimeinfo,notify-send,google-chrome-stable,hyprctl,wtype	-
-omarchy-copy-code-hint.ts	Alacritty code hint (beta)	Copy recognizable one-line Codex commands with native hints, without opening or changing panels.	NONE	NONE	node>=24,alacritty,wl-copy	-
-omarchy-git-auto-push.sh	Scheduled Git push	Push existing commits from an explicit local repository allowlist with work-branch safeguards.	NONE	NONE	git,flock	-
-omarchy-grammar.ts	Grammar	Revise Portuguese text from the selection or clipboard and paste the correction in the original window.	SUPER ALT	G	node>=24,wl-paste,wl-copy,wtype,hyprctl,omarchy,python3,PySide6	-
+omarchy-codex-notify.ts	Codex notifications	Show Codex response, goal, interruption, failure, and interaction notifications with session actions.	NONE	NONE	node26,codex,omarchy,hyprctl	-
+omarchy-capture-active-window.ts	Active window screenshot	Capture the active Hyprland window, save it to Pictures, copy it to the clipboard, and notify with the saved path.	SUPER SHIFT	PRINT	node26,hyprctl,grim,wl-copy,omarchy
+omarchy-layout-main-two-stack.ts	Main + side stack layout	Toggle the current workspace between dwindle and a master layout with the focused window on the left and the other windows stacked on the right.	SUPER ALT	L	node26,hyprctl,notify-send
+omarchy-open-terminal-hint.ts	Alacritty terminal hint	Open files, directories, and links with desktop defaults, and Chrome links in Google Chrome.	NONE	NONE	node26,alacritty,xdg-open,perl-file-mimeinfo,notify-send,google-chrome-stable,hyprctl,wtype	-
+omarchy-git-auto-push.ts	Scheduled Git push	Push existing commits from an explicit local repository allowlist with work-branch safeguards.	NONE	NONE	node26,git,flock	-
+omarchy-grammar.ts	Grammar	Revise Portuguese text from the selection or clipboard and paste the correction in the original window.	SUPER ALT	G	node26,wl-paste,wl-copy,wtype,hyprctl,omarchy,wayland	-

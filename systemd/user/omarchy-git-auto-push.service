@@ -7,5 +7,5 @@ Wants=network-online.target
 Type=oneshot
 Environment=GIT_TERMINAL_PROMPT=0
 Environment="GIT_SSH_COMMAND=/usr/bin/ssh -o BatchMode=yes"
-ExecStart=/usr/bin/flock --nonblock %t/omarchy-git-auto-push.lock %h/projects/omarchy-scripts/src/omarchy-git-auto-push.sh
+ExecStart=/usr/bin/flock --nonblock %t/omarchy-git-auto-push.lock %h/projects/omarchy-scripts/src/omarchy-git-auto-push.ts
 TimeoutStartSec=15min

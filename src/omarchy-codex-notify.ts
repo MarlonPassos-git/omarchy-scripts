@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/node
 
 import { execFile, execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -369,7 +369,7 @@ export async function sendNotice(notice: Notice, options: SendOptions = {}): Pro
 }
 
 export function closeNotice(id: number): void {
-  // Omarchy 4.5 keeps visible snapshots after D-Bus CloseNotification. Its dismiss
+  // Omarchy keeps visible snapshots after D-Bus CloseNotification. Its dismiss
   // command accepts a summary, so withdraw only an unambiguous, ID-verified row.
   try {
     const file = join(homedir(), ".local/state/omarchy/notifications/live.json");
