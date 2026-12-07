@@ -3,6 +3,13 @@
 User-facing script changes are grouped by day. Each date is the release
 identifier; commits and internal maintenance are intentionally omitted.
 
+## 2026-12-06
+
+### Changed
+
+- Desktop scripts, Git auto-push, and the installers skip relative command paths
+  and executables that other users can modify.
+
 ## 2026-12-05
 
 ### Added
