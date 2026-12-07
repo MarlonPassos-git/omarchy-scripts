@@ -22,12 +22,15 @@ multiple push URLs. Exactly one supported push URL is required.
 
 ## Setup
 
-Validate and enable four daily runs:
+Use Node.js 26 LTS to validate the configuration and enable four daily runs.
 
 ```bash
 cd ~/projects/omarchy-scripts
-./src/omarchy-git-auto-push.sh --dry-run
+./src/omarchy-git-auto-push.ts --dry-run
 systemctl --user link "$PWD/systemd/user/omarchy-git-auto-push.service"
 systemctl --user link "$PWD/systemd/user/omarchy-git-auto-push.timer"
 systemctl --user enable --now omarchy-git-auto-push.timer
 ```
+
+After updating an existing linked unit, run `systemctl --user daemon-reload`
+so its service picks up the TypeScript entry point.

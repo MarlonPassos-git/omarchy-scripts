@@ -6,7 +6,7 @@ Questions show the first question and up to three options; their **Responder**
 button returns to Codex. Approval buttons open the original session for review.
 Buttons never answer questions or grant permissions automatically.
 
-[![Native Codex notification previews](../.github/assets/codex-notifications.png)](../.github/assets/codex-notifications.png)
+[![Native Codex notification previews](../.github/assets/codex-notifications.webp)](../.github/assets/codex-notifications.webp)
 
 These are captures of real Omarchy cards with example content. Colors, borders,
 fonts, and buttons follow the desktop theme. Every type shows the Codex app icon.
@@ -19,12 +19,11 @@ Install the opt-in integration:
 
 ```bash
 cd ~/projects/omarchy-scripts
-npm install --omit=dev
-python3 scripts/install-codex-notifications.py
+npm ci --omit=dev
+./scripts/install-codex-notifications.ts
 ```
 
-Requires Python 3.11+, Node.js 24+, Codex's local app-server daemon, and Omarchy's
-notification service. Validated with Codex 0.167.0 and Omarchy 4.5. The small `ws`
+Requires Node.js 26 LTS, Codex's local app-server daemon and Omarchy 4.6. The `ws`
 runtime dependency connects to the local Unix socket; no build step or external
 notification service is needed. Do not enable Herdr's system toasts for the same
 Codex events, as that would produce a second notification source.
@@ -156,7 +155,7 @@ not chat contents. They live at `~/.local/state/omarchy-scripts/codex-notificati
 (or under `XDG_STATE_HOME`). Native notification history contains response previews,
 as with the previous integration. Preview cards are transient and use inert actions.
 
-Omarchy 4.5 preserves visible card snapshots after D-Bus `CloseNotification`.
+The Omarchy shell preserves visible card snapshots after D-Bus `CloseNotification`.
 To withdraw a resolved prompt, the integration checks its ID in Omarchy's native
 live store and uses the supported dismiss command only when the summary is
 unambiguous. If the store is unavailable or another card matches, dismissal stays
@@ -183,10 +182,9 @@ subscription cleanup, Esc, failures, reconnection, and historical-goal regressio
 The CLI suite covers native actions, safe text, focus validation, tmux, Herdr,
 and all preview types. Installer tests use isolated Codex and configuration roots.
 
-The committed gallery contains real Omarchy 4.5 screenshots with synthetic copy,
-expanded to expose the buttons. It includes the quiet progress design for review;
-normal goal continuation does not send that card. Individual captures are in
-[the asset directory](../.github/assets/codex-notifications/).
+The recording shows native Omarchy 4.6 cards with example content. The
+[still gallery](../.github/assets/codex-notifications.png) also illustrates the
+remaining notification types.
 Recreate individual states with `--preview <type>` on a running Omarchy desktop.
 
 The implementation was also checked against Codex 0.167.0 in an isolated
@@ -196,4 +194,4 @@ requests to an external model service.
 
 Sources: [Codex app-server](https://learn.chatgpt.com/docs/app-server),
 [Codex notifications](https://learn.chatgpt.com/docs/config-file/config-advanced#notifications),
-[Omarchy 4.5](https://omarchy.org/news/2026/11/omarchy-4-5/#notifications-rebuilt).
+[Omarchy 4.6](https://omarchy.org/news/2026/12/omarchy-4-6/).

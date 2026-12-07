@@ -1,5 +1,7 @@
 # Grammar
 
+[![Grammar revises Portuguese text](../.github/assets/grammar.webp)](../.github/assets/grammar.webp)
+
 Select Portuguese text and press **Super + Alt + G**. Grammar corrects spelling,
 grammar and agreement, shortens unnecessary wording and keeps the meaning, tone
 and structure. Its concise editing instructions follow the personal
@@ -29,9 +31,8 @@ requests the revision once more before reporting the error.
 
 The source HTML is parsed with [parse5](https://parse5.js.org/), without rendering
 it. Revised text is escaped before insertion, so model output cannot add HTML
-elements. [Qt QMimeData](https://doc.qt.io/qt-6/qmimedata.html), via Python/PySide6,
-offers the two formats together on Wayland. Its background owner exits when
-another application replaces the clipboard; it opens no window.
+elements. The TypeScript clipboard owner offers both formats through Wayland
+data control. It exits when another application replaces the clipboard.
 
 Rich formatting must still be available in the live selection or clipboard.
 Omarchy's clipboard history stores text entries as plain text, so selecting an
@@ -41,14 +42,13 @@ attached to a different selected text.
 
 ## Installation
 
-Install Node.js 24+, the desktop dependencies listed below, and Python/PySide6
-for rich text. From the clone, install the npm runtime dependencies before
-configuring Grammar:
+Use Node.js 26 LTS on Omarchy 4.6. Install the project dependencies before
+configuring Grammar.
 
 ```bash
 cd ~/projects/omarchy-scripts
-npm install --omit=dev
-./scripts/install.sh
+npm ci --omit=dev
+./scripts/install.ts
 ```
 
 The installer activates **Super + Alt + G**. It does not install npm packages.
@@ -112,10 +112,6 @@ automatically.
   **Ctrl + V**. Automatic paste requires `wtype` and an unchanged active window.
 - **No selected text:** select text again or copy it first.
 
-The script requires Node.js 24 or newer, `wl-paste`, `wl-copy`, `wtype`, `hyprctl`
-and Omarchy. Rich text also requires Python 3 and PySide6 with Qt's Wayland
-platform support. The helper is `src/lib/grammar-clipboard.py`; it is launched
-by the main command with `/usr/bin/python3`, so Mise or virtual-environment
-shims cannot select a Python without the system PySide6 package. It needs no
-separate setup. Concurrent shortcut invocations
-are rejected while a revision runs.
+Grammar uses `wl-paste`, `wl-copy`, `wtype` and `hyprctl`. Rich text uses the
+Wayland client library and the compositor’s `ext-data-control-v1` support. Concurrent shortcut invocations are rejected while a revision
+is running.

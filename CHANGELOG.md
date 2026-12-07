@@ -14,6 +14,12 @@ identifier; commits and internal maintenance are intentionally omitted.
 
 - Grammar validates configuration files and lists models in alphabetical order.
 - Codex notifications validate observer status and use an updated WebSocket dependency.
+- Scripts and installers now use TypeScript on Node.js 26 LTS and target Omarchy
+  4.6. Grammar offers HTML and plain text through Wayland data control.
+
+### Removed
+
+- Removed the Alacritty Code Hint and its `Ctrl+Shift+Y` shortcut.
 
 ## 2026-12-01
 
