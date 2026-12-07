@@ -21,11 +21,11 @@ function updateTomlValue(lines: string[], index: number, key: string, value: str
 }
 
 function replaceSetting(text: string, section: string, key: string, value: string): string {
-  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+  const lines = text.split(/(?<=\n)/);
   let current: string | undefined = "";
   let sectionStart = section ? undefined : 0;
   for (const [index, line] of lines.entries()) {
-    const header = /^\s*\[([^\[\]]+)\]\s*(?:#.*)?$/.exec(line);
+    const header = /^\s*\[([^[\]]+)\]\s*(?:#.*)?$/.exec(line);
     if (header) {
       current = header[1].trim();
       if (current === section) sectionStart = index + 1;

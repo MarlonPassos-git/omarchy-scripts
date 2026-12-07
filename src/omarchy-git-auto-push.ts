@@ -4,9 +4,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { findCommand } from "./lib/system-command.ts";
+
+const gitExecutable = findCommand("git");
 
 function git(directory: string, ...args: string[]): string | undefined {
-  const result = spawnSync("git", ["-C", directory, ...args], { encoding: "utf8" });
+  if (!gitExecutable) return undefined;
+  const result = spawnSync(gitExecutable, ["-C", directory, ...args], { encoding: "utf8" });
   if (result.status === 0) return result.stdout.trimEnd();
   return undefined;
 }
@@ -30,6 +34,7 @@ function error(root: string, reason: string): boolean {
 }
 
 function pushIfAhead(root: string, branch: string, remote: string, dryRun: boolean): boolean {
+  if (!gitExecutable) return false;
   const divergence = git(root, "rev-list", "--left-right", "--count", "HEAD...@{upstream}");
   const counts = /^(\d+)\s+(\d+)$/.exec(divergence ?? "");
   if (!counts) return error(root, "unreadable upstream divergence");
@@ -37,7 +42,7 @@ function pushIfAhead(root: string, branch: string, remote: string, dryRun: boole
   if (counts[1] === "0") return skip(root, "already up to date");
   console.log(`Push ${root}: HEAD -> ${remote}/${branch}`);
   const args = ["-C", root, "push", "--porcelain", ...(dryRun ? ["--dry-run"] : []), "--", remote, `HEAD:refs/heads/${branch}`];
-  return spawnSync("git", args, { stdio: "inherit" }).status === 0;
+  return spawnSync(gitExecutable, args, { stdio: "inherit" }).status === 0;
 }
 
 function processRepository(policy: string, path: string, expected: string, dryRun: boolean): boolean {

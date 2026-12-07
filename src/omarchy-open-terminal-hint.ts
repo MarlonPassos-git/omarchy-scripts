@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { requireCommand } from "./lib/system-command.ts";
 
 export type HintAction = {
   program: string;
@@ -81,7 +82,7 @@ export function resolveHintAction(
 }
 
 function hyprlandOutput(...args: string[]): string {
-  const result = spawnSync("hyprctl", args, { encoding: "utf8" });
+  const result = spawnSync(requireCommand("hyprctl"), args, { encoding: "utf8" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr.trim() || "Falha ao consultar o Hyprland.");
   return result.stdout.trim();
@@ -97,7 +98,7 @@ function findChromeWindow(): ChromeWindow | undefined {
 async function openChromeUrl(url: string): Promise<number> {
   let window = findChromeWindow();
   if (!window) {
-    const chrome = spawn("google-chrome-stable", ["--new-window"], { detached: true, stdio: "ignore" });
+    const chrome = spawn(requireCommand("google-chrome-stable"), ["--new-window"], { detached: true, stdio: "ignore" });
     await new Promise<void>((resolve, reject) => {
       chrome.once("spawn", resolve);
       chrome.once("error", reject);
@@ -136,7 +137,7 @@ function typeInChrome(address: string, args: string[]): void {
 }
 
 function runCommand(program: string, args: string[]): number {
-  const result = spawnSync(program, args, { stdio: "inherit" });
+  const result = spawnSync(requireCommand(program), args, { stdio: "inherit" });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }

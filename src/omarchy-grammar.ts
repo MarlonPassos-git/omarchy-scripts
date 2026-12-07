@@ -11,9 +11,12 @@ import { createServer } from "node:net";
 import { grammarConfig, listModels, readSettings, reviseSelection, reviseText, selectedText } from "./lib/grammar.ts";
 import type { Desktop } from "./lib/grammar.ts";
 import { copyGrammarText, copyGrammarHtml } from "./lib/grammar-desktop.ts";
+import { findCommand } from "./lib/system-command.ts";
 
 function command(program: string, args: string[]): string {
-  const result = spawnSync(program, args, { encoding: "utf8", timeout: 5000, maxBuffer: 8 * 1024 * 1024 });
+  const executable = findCommand(program);
+  if (!executable) throw new Error(`Falha ao executar ${program}.`);
+  const result = spawnSync(executable, args, { encoding: "utf8", timeout: 5000, maxBuffer: 8 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error(`Falha ao executar ${program}.`);
   return result.stdout;
 }
@@ -40,7 +43,8 @@ const desktop: Desktop = {
 };
 
 function notify(message: string): void {
-  spawnSync("omarchy", ["notification", "send", "Grammar", message, "-t", "3500"], { stdio: "ignore", timeout: 5000 });
+  const omarchy = findCommand("omarchy");
+  if (omarchy) spawnSync(omarchy, ["notification", "send", "Grammar", message, "-t", "3500"], { stdio: "ignore", timeout: 5000 });
 }
 
 async function configure(path: string): Promise<void> {

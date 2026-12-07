@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { findCommand } from "./system-command.ts";
 
 export function copyGrammarText(text: string): void {
-  const result = spawnSync("wl-copy", ["--type", "text/plain;charset=utf-8"], {
+  const wlCopy = findCommand("wl-copy");
+  if (!wlCopy) throw new Error("Falha ao copiar o texto com wl-copy.");
+  const result = spawnSync(wlCopy, ["--type", "text/plain;charset=utf-8"], {
     input: text,
     encoding: "utf8",
     timeout: 5000,

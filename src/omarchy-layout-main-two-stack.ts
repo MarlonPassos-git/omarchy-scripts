@@ -1,9 +1,10 @@
 #!/usr/bin/node
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { findCommand, requireCommand } from "./lib/system-command.ts";
 
 function hypr(...args: string[]): string {
-  return execFileSync("hyprctl", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync(requireCommand("hyprctl"), args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
 function readHypr(command: string): unknown {
@@ -27,7 +28,8 @@ function setLayout(workspace: string, layout: "master" | "dwindle"): void {
 }
 
 function notify(title: string, message: string, urgency = "low"): void {
-  spawnSync("notify-send", ["-u", urgency, title, message], { stdio: "ignore" });
+  const notifier = findCommand("notify-send");
+  if (notifier) spawnSync(notifier, ["-u", urgency, title, message], { stdio: "ignore" });
 }
 
 function main(): void {

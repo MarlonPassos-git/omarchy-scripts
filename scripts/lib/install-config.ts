@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { findCommand } from "../../src/lib/system-command.ts";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
 const HOME_DIRECTORY = homedir();
@@ -52,7 +53,8 @@ export function stripBindings(contents: string): string {
     } else if (!inBlock) result.push(line);
   }
   if (inBlock) throw new Error("Missing omarchy-scripts closing marker in bindings.lua.");
-  return result.join("\n").replace(/(?:\n[ \t]*)+$/, "");
+  const lastLine = result.findLastIndex((line, index) => index === 0 || !/^[ \t]*$/.test(line));
+  return result.slice(0, lastLine + 1).join("\n");
 }
 
 export function renderBindings(): string {
@@ -111,9 +113,11 @@ export function replaceWithBackup(path: string, before: string, after: string): 
 }
 
 export function reloadHyprland(): void {
-  const result = spawnSync("hyprctl", ["reload"], { stdio: "ignore" });
+  const hyprctl = findCommand("hyprctl");
+  if (!hyprctl) return;
+  const result = spawnSync(hyprctl, ["reload"], { stdio: "ignore" });
   if (result.status !== 0) return;
-  const errors = spawnSync("hyprctl", ["configerrors"], { encoding: "utf8" });
+  const errors = spawnSync(hyprctl, ["configerrors"], { encoding: "utf8" });
   if (errors.status !== 0 || errors.stdout.trim()) {
     throw new Error(errors.stdout?.trim() || errors.stderr?.trim() || "Could not check Hyprland configuration.");
   }

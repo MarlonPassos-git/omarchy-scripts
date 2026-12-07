@@ -13,6 +13,7 @@ import { compact, isObject, noticeKinds, noticeView } from "./lib/codex-notifica
 import type { JsonObject, Notice, NoticeKind } from "./lib/codex-notifications.ts";
 import { bridgeRequest, startObserver } from "./lib/codex-bridge.ts";
 import { terminalThreadWindow } from "./lib/codex-terminal.ts";
+import { requireCommand } from "./lib/system-command.ts";
 export { compact } from "./lib/codex-notifications.ts";
 
 type WindowTarget = {
@@ -359,7 +360,7 @@ export async function sendNotice(notice: Notice, options: SendOptions = {}): Pro
     args.push("--action", view.action, process.execPath, script, "--open-thread", notice.thread);
   } else args.push("--exec", process.execPath, script, "--focus", "null");
   try {
-    const result = await runFile("omarchy", args, { encoding: "utf8", timeout: 5_000 });
+    const result = await runFile(requireCommand("omarchy"), args, { encoding: "utf8", timeout: 5_000 });
     const id = Number.parseInt(result.stdout.trim(), 10);
     return { status: 0, ...(Number.isSafeInteger(id) && id > 0 ? { id } : {}) };
   } catch {
@@ -381,7 +382,7 @@ export function closeNotice(id: number): void {
     if (!row || typeof row.summary !== "string" || !row.summary) return;
     const summary = row.summary;
     if (rows.filter((candidate) => typeof candidate.summary === "string" && candidate.summary.includes(summary)).length !== 1) return;
-    execFile("omarchy", ["notification", "dismiss", summary], { timeout: 2_000 }, () => {});
+    execFile(requireCommand("omarchy"), ["notification", "dismiss", summary], { timeout: 2_000 }, () => {});
   } catch { /* A missing or changing native store leaves dismissal to the desktop. */ }
 }
 
