@@ -364,33 +364,21 @@ test("retries unreadable rich-text JSON once and only copies a valid revision", 
   }
 });
 
-test("rich clipboard uses the system Python even when PATH selects an incompatible interpreter", async () => {
+test("rich clipboard sends both formats to a Node clipboard owner", async (context) => {
   const { copyGrammarHtml } = await import("../src/lib/grammar-desktop.ts");
-  const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const directory = mkdtempSync(join(tmpdir(), "grammar-python-test-"));
-  const previousPath = process.env.PATH;
-  const owner = join(directory, "owner.py");
-  const result = join(directory, "result.json");
-  writeFileSync(join(directory, "python3"), '#!/bin/sh\nexit 83\n', { mode: 0o755 });
-  writeFileSync(owner, `import sys, json
-from pathlib import Path
-payload = json.load(sys.stdin)
-Path(${JSON.stringify(result)}).write_text(json.dumps({"python": sys.executable, "isolated": sys.flags.isolated, "formats": payload}))
-print("READY", flush=True)
+  const directory = mkdtempSync(join(tmpdir(), "grammar-clipboard-test-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const owner = join(directory, "owner.ts");
+  const result = join(directory, "formats.json");
+  writeFileSync(owner, `import { readFileSync, writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(result)}, readFileSync(0));
+console.log("READY");
 `);
-  try {
-    process.env.PATH = directory;
-    await copyGrammarHtml("Texto revisado.", "<p>Texto revisado.</p>", owner);
-    const saved = JSON.parse(readFileSync(result, "utf8"));
-    assert.equal(saved.python, "/usr/bin/python3");
-    assert.equal(saved.isolated, 1);
-    assert.equal(Buffer.from(saved.formats["text/html"], "base64").toString(), "<p>Texto revisado.</p>");
-    assert.equal(Buffer.from(saved.formats["text/plain"], "base64").toString(), "Texto revisado.");
-  } finally {
-    if (previousPath === undefined) delete process.env.PATH;
-    else process.env.PATH = previousPath;
-    rmSync(directory, { recursive: true });
-  }
+  await copyGrammarHtml("Texto revisado.", "<p>Texto revisado.</p>", owner);
+  const saved = JSON.parse(readFileSync(result, "utf8"));
+  assert.equal(Buffer.from(saved["text/html"], "base64").toString(), "<p>Texto revisado.</p>");
+  assert.equal(Buffer.from(saved["text/plain"], "base64").toString(), "Texto revisado.");
+  assert.equal(saved["text/plain;charset=utf-8"], saved["text/plain"]);
 });
