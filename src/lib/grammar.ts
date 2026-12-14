@@ -21,6 +21,8 @@ export type GrammarConfig = {
   autoPaste: boolean;
 };
 
+export class GrammarConfigError extends Error {}
+
 export function readSettings(path: string): Record<string, string> {
   let descriptor: number | undefined;
   try {
@@ -37,20 +39,19 @@ export function readSettings(path: string): Record<string, string> {
 
 export function grammarConfig(settings: Record<string, string | undefined>): GrammarConfig {
   const apiKey = settings.OPENAI_API_KEY?.trim() ?? "";
-  if (!apiKey) throw new Error("OPENAI_API_KEY ausente; execute o comando com --configure.");
+  if (!apiKey) throw new GrammarConfigError("OPENAI_API_KEY ausente. Use --configure para cadastrar a chave.");
   const baseUrl = settings.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
-  let url: URL;
-  try { url = new URL(baseUrl); } catch { throw new Error("OPENAI_BASE_URL inválida; esperado URL HTTP(S) sem credenciais ou parâmetros."); }
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("OPENAI_BASE_URL inválida; esperado URL HTTP(S) sem credenciais ou parâmetros.");
+  const url = URL.parse(baseUrl);
+  if (!url || !["https:", "http:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new GrammarConfigError("OPENAI_BASE_URL inválida. Use uma URL HTTP(S) sem credenciais ou parâmetros.");
   }
   const model = settings.OPENAI_MODEL?.trim() || "gpt-4.1-mini";
   const timeoutMs = Number(settings.GRAMMAR_TIMEOUT_MS ?? "30000");
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) {
-    throw new Error(`GRAMMAR_TIMEOUT_MS inválido: ${settings.GRAMMAR_TIMEOUT_MS}; esperado inteiro entre 1 e 300000.`);
+    throw new GrammarConfigError(`GRAMMAR_TIMEOUT_MS inválido: ${settings.GRAMMAR_TIMEOUT_MS}. Use um inteiro entre 1 e 300000.`);
   }
   const autoPaste = settings.GRAMMAR_AUTO_PASTE ?? "true";
-  if (!["true", "false"].includes(autoPaste)) throw new Error(`GRAMMAR_AUTO_PASTE inválido: ${autoPaste}; esperado true ou false.`);
+  if (!["true", "false"].includes(autoPaste)) throw new GrammarConfigError(`GRAMMAR_AUTO_PASTE inválido: ${autoPaste}. Use true ou false.`);
   const href = url.href;
   let end = href.length;
   while (href[end - 1] === "/") end--;
@@ -71,19 +72,19 @@ async function apiRequest(config: GrammarConfig, route: string, body?: unknown, 
       redirect: "error",
       signal: AbortSignal.timeout(config.timeoutMs),
     });
-    if (!response.ok) {
-      // Provider bodies may echo the key or the submitted private text.
-      const advice: Record<number, string> = {
-        401: "Confira a chave da API.", 402: "Confira os créditos do provedor.",
-        403: "Confira as permissões da chave e do modelo.", 404: "Confira endpoint e modelo.",
-        429: "Limite de uso atingido; tente novamente depois.",
-      };
-      throw new Error(`API retornou HTTP ${response.status}. ${advice[response.status] ?? "Tente novamente ou confira o provedor."}`);
-    }
-    return await response.json();
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("API retornou HTTP")) throw error;
+    if (response.ok) return await response.json();
+  } catch {
     throw new Error("Falha na API: confira a conexão, o endpoint e o tempo limite.");
+  }
+  // Provider bodies may echo the key or the submitted private text.
+  const prefix = `API retornou HTTP ${response.status}. `;
+  switch (response.status) {
+    case 401: throw new GrammarConfigError(prefix + "Confira a chave da API.");
+    case 403: throw new GrammarConfigError(prefix + "Confira as permissões da chave e do modelo.");
+    case 404: throw new GrammarConfigError(prefix + "Confira endpoint e modelo.");
+    case 402: throw new Error(prefix + "Confira os créditos do provedor.");
+    case 429: throw new Error(prefix + "Limite de uso atingido. Tente novamente depois.");
+    default: throw new Error(prefix + "Tente novamente ou confira o provedor.");
   }
 }
 

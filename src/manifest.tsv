@@ -4,4 +4,4 @@ omarchy-capture-active-window.ts	Active window screenshot	Capture the active Hyp
 omarchy-layout-main-two-stack.ts	Main + side stack layout	Toggle the current workspace between dwindle and a master layout with the focused window on the left and the other windows stacked on the right.	SUPER ALT	L	node26,hyprctl,notify-send
 omarchy-open-terminal-hint.ts	Alacritty terminal hint	Open files, directories, and links with desktop defaults, and Chrome links in Google Chrome.	NONE	NONE	node26,alacritty,xdg-open,perl-file-mimeinfo,notify-send,google-chrome-stable,hyprctl,wtype	-
 omarchy-git-auto-push.ts	Scheduled Git push	Push existing commits from an explicit local repository allowlist with work-branch safeguards.	NONE	NONE	node26,git,flock	-
-omarchy-grammar.ts	Grammar	Revise Portuguese text from the selection or clipboard and paste the correction in the original window.	SUPER ALT	G	node26,wl-paste,wl-copy,wtype,hyprctl,omarchy,wayland	-
+omarchy-grammar.ts	Grammar	Revise Portuguese text from the selection or clipboard and paste the correction in the original window.	SUPER ALT	G	node26,wl-paste,wl-copy,wtype,hyprctl,omarchy,xdg-open,wayland	-

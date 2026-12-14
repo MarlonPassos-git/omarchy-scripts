@@ -1,14 +1,14 @@
 #!/usr/bin/node
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { createServer } from "node:net";
-import { grammarConfig, listModels, readSettings, reviseSelection, reviseText, selectedText } from "./lib/grammar.ts";
+import { grammarConfig, GrammarConfigError, listModels, readSettings, reviseSelection, reviseText, selectedText } from "./lib/grammar.ts";
 import type { Desktop } from "./lib/grammar.ts";
 import { copyGrammarText, copyGrammarHtml } from "./lib/grammar-desktop.ts";
 import { findCommand } from "./lib/system-command.ts";
@@ -42,9 +42,22 @@ const desktop: Desktop = {
   paste: () => { command("wtype", ["-M", "ctrl", "-k", "v", "-m", "ctrl"]); },
 };
 
-function notify(message: string): void {
+function configurationAction(omarchy: string, path: string): string[] {
+  const file = resolve(path);
+  if (!existsSync(file)) {
+    return ["--action", "Configurar", omarchy, "launch", "terminal", "--", process.execPath,
+      import.meta.filename, "--configure", "--config", "--with", file];
+  }
+  const opener = findCommand("xdg-open");
+  return opener ? ["--action", "Editar configuração", opener, "--with", file] : [];
+}
+
+function notify(message: string, settingsPath?: string): void {
   const omarchy = findCommand("omarchy");
-  if (omarchy) spawnSync(omarchy, ["notification", "send", "Grammar", message, "-t", "3500"], { stdio: "ignore", timeout: 5000 });
+  if (!omarchy) return;
+  const action = settingsPath ? configurationAction(omarchy, settingsPath) : [];
+  const args = ["notification", "send", "Grammar", message, "-t", action.length ? "10000" : "3500", ...action];
+  spawnSync(omarchy, args, { stdio: "ignore", timeout: 5000 });
 }
 
 async function configure(path: string): Promise<void> {
@@ -89,6 +102,7 @@ Sem texto, revisa a seleção atual ou o clipboard e cola na janela original.
   --help            Mostra esta ajuda`;
 
 let quiet = false;
+let configPath: string | undefined;
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -101,9 +115,9 @@ async function main(): Promise<void> {
   quiet = Boolean(values.stdout || values.models || values.configure || values.help);
   if (values.help) { console.log(help); return; }
   if (values.stdin && positionals.length) throw new Error("Use --stdin ou texto nos argumentos, não ambos.");
-  const path = values.config ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "omarchy-scripts", "grammar.env");
-  if (values.configure) { await configure(path); return; }
-  const config = grammarConfig(readSettings(path));
+  configPath = values.config ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "omarchy-scripts", "grammar.env");
+  if (values.configure) { await configure(configPath); return; }
+  const config = grammarConfig(readSettings(configPath));
   if (values.model) config.model = values.model;
   if (values["no-paste"]) config.autoPaste = false;
   if (values.models) { console.log((await listModels(config)).join("\n")); return; }
@@ -125,6 +139,6 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : "Falha ao revisar o texto.";
   console.error(`Grammar: ${message}`);
-  if (!quiet) notify(message);
+  if (!quiet) notify(message, error instanceof GrammarConfigError ? configPath : undefined);
   process.exitCode = 1;
 });
