@@ -187,6 +187,57 @@ test("CLI uses a saved configuration and prints only the correction without desk
   }
 });
 
+test("desktop errors offer the active settings file only when editing can help", async (context) => {
+  const { execFile } = await import("node:child_process");
+  const { createServer } = await import("node:http");
+  const { tmpdir } = await import("node:os");
+  const { join, resolve } = await import("node:path");
+  const { promisify } = await import("node:util");
+  const directory = mkdtempSync(join(tmpdir(), "grammar-notify-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const log = join(directory, "notifications");
+  const opener = join(directory, "xdg-open");
+  writeFileSync(opener, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  writeFileSync(join(directory, "omarchy"), `#!${process.execPath}
+require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + "\\n");
+`, { mode: 0o755 });
+  let status = 401;
+  const server = createServer((_request, response) => response.writeHead(status).end("test-secret and private input"));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  context.after(() => { server.close(); });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const file = join(directory, "custom settings.env");
+  writeFileSync(file, `OPENAI_API_KEY=test-secret\nOPENAI_BASE_URL=http://127.0.0.1:${address.port}\n`);
+  const script = resolve("src/omarchy-grammar.ts");
+  const run = async (...args: string[]): Promise<string[][]> => {
+    writeFileSync(log, "");
+    await assert.rejects(promisify(execFile)(process.execPath, [script, ...args, "private input"], {
+      cwd: directory, env: { PATH: directory, XDG_CONFIG_HOME: directory },
+    }), { code: 1 });
+    const contents = readFileSync(log, "utf8").trim();
+    assert.doesNotMatch(contents, /test-secret|private input/);
+    return contents ? contents.split("\n").map((line) => JSON.parse(line)) : [];
+  };
+
+  const args = ["--config", "custom settings.env"];
+  const [progress, failure] = await run(...args);
+  assert.ok(!progress.includes("--action"));
+  assert.match(failure[3], /HTTP 401/);
+  assert.deepEqual(failure.slice(failure.indexOf("--action")), ["--action", "Editar configuração", opener, "--with", file]);
+  assert.deepEqual(await run(...args, "--stdout"), []);
+
+  status = 429;
+  const quota = (await run(...args)).at(-1);
+  assert.ok(quota && quota[3].includes("429") && !quota.includes("--action"));
+  writeFileSync(file, "OPENAI_MODEL=test\n");
+  const [invalid] = await run(...args);
+  assert.ok(invalid.includes("Editar configuração") && invalid.includes(file));
+  const [missing] = await run();
+  assert.ok(missing.includes("Configurar") && missing.includes("--configure"));
+  assert.equal(missing.at(-1), join(directory, "omarchy-scripts", "grammar.env"));
+});
+
 test("request timeout aborts a provider that does not respond", async () => {
   const { createServer } = await import("node:http");
   const server = createServer(() => {});
