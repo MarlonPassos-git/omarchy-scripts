@@ -105,7 +105,14 @@ automatically.
 
 ## Troubleshooting
 
-- **HTTP 401:** register a valid key using `--configure`.
+For invalid settings or HTTP 401, 403 or 404, click **Editar configuração** in
+the notification. Grammar uses `xdg-open` to open the active file in your
+default application, including a file selected with `--config`. Save your
+changes and press **Super + Alt + G** again. If the file is missing, click
+**Configurar** to run `--configure` in a terminal.
+
+- **HTTP 401:** update `OPENAI_API_KEY`. Use `--configure` to keep the key hidden.
+- **HTTP 403:** check the key's permissions for the selected model.
 - **HTTP 402 or 429:** check provider credits or usage limits.
 - **HTTP 404:** check the endpoint and model ID.
 - **Correction copied but not pasted:** return to the destination and use

@@ -3,6 +3,14 @@
 User-facing script changes are grouped by day. Each date is the release
 identifier; commits and internal maintenance are intentionally omitted.
 
+## 2026-12-14
+
+### Added
+
+- Grammar notifications for invalid settings and HTTP 401, 403 or 404 now
+  offer to open the active configuration with `xdg-open`. If the file is
+  missing, the notification offers to start setup in a terminal.
+
 ## 2026-12-06
 
 ### Changed
