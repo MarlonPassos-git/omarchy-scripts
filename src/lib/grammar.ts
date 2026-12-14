@@ -1,4 +1,5 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs";
+import { chmodSync, closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { parseEnv } from "node:util";
 import { preserveGrammarFormatting } from "./grammar-format.ts";
 import { htmlText, applyHtmlRevisions } from "./grammar-html.ts";
@@ -35,6 +36,24 @@ export function readSettings(path: string): Record<string, string> {
   } finally {
     if (descriptor !== undefined) closeSync(descriptor);
   }
+}
+
+const openAiKeyGuide = `# OpenAI API key permissions for Grammar
+# At https://platform.openai.com/api-keys, select Restricted.
+# For text revision, select Request under Model capabilities (Chat Completions).
+# To use --models, select Read under List models (optional).
+# Set all other permissions to None.
+`;
+
+export function writeSettings(path: string, settings: Record<string, string>): void {
+  const config = grammarConfig(settings);
+  const guide = new URL(config.baseUrl).origin === "https://api.openai.com" ? openAiKeyGuide : "";
+  const entries = Object.entries(settings).map(([name, value]) => `${name}=${JSON.stringify(value)}`);
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, guide + entries.join("\n") + "\n", { mode: 0o600, flag: "wx" });
+  renameSync(temporary, path);
+  chmodSync(path, 0o600);
 }
 
 export function grammarConfig(settings: Record<string, string | undefined>): GrammarConfig {

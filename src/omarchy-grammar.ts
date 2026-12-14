@@ -1,14 +1,14 @@
 #!/usr/bin/node
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { createServer } from "node:net";
-import { grammarConfig, GrammarConfigError, listModels, readSettings, reviseSelection, reviseText, selectedText } from "./lib/grammar.ts";
+import { grammarConfig, GrammarConfigError, listModels, readSettings, reviseSelection, reviseText, selectedText, writeSettings } from "./lib/grammar.ts";
 import type { Desktop } from "./lib/grammar.ts";
 import { copyGrammarText, copyGrammarHtml } from "./lib/grammar-desktop.ts";
 import { findCommand } from "./lib/system-command.ts";
@@ -80,12 +80,7 @@ async function configure(path: string): Promise<void> {
       OPENAI_MODEL: model.trim() || current.OPENAI_MODEL || "gpt-4.1-mini",
       OPENAI_API_KEY: key.trim() || current.OPENAI_API_KEY || "",
     };
-    grammarConfig(settings);
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const temporary = `${path}.${process.pid}.tmp`;
-    writeFileSync(temporary, Object.entries(settings).map(([name, value]) => `${name}=${JSON.stringify(value)}`).join("\n") + "\n", { mode: 0o600, flag: "wx" });
-    renameSync(temporary, path);
-    chmodSync(path, 0o600);
+    writeSettings(path, settings);
     console.log("Configuração salva. Use --models para listar modelos ou --stdout para testar uma revisão.");
   } finally { terminal.close(); }
 }
