@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { grammarConfig, listModels, readSettings, reviseSelection, reviseText, selectedText } from "../src/lib/grammar.ts";
+import { grammarConfig, listModels, readSettings, reviseSelection, reviseText, selectedText, writeSettings } from "../src/lib/grammar.ts";
 import type { Desktop } from "../src/lib/grammar.ts";
 
 const config = grammarConfig({ OPENAI_API_KEY: "test-secret", OPENAI_BASE_URL: "https://example.com/v1/", OPENAI_MODEL: "test-model" });
@@ -17,6 +17,28 @@ test("loads a regular settings file and rejects a directory", async (context) =>
   assert.throws(() => readSettings(directory), /arquivo regular/);
   writeFileSync(missing, "OPENAI_MODEL=local-test\n");
   assert.deepEqual(readSettings(missing), { OPENAI_MODEL: "local-test" });
+});
+
+test("settings explain OpenAI permissions once and omit them when switching providers", async (context) => {
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const directory = mkdtempSync(join(tmpdir(), "grammar-config-"));
+  context.after(() => rmSync(directory, { recursive: true }));
+  const file = join(directory, "omarchy-scripts", "grammar.env");
+  const settings = { OPENAI_API_KEY: "test-secret", OPENAI_MODEL: "test-model", GRAMMAR_AUTO_PASTE: "false" };
+  writeSettings(file, settings);
+  const contents = readFileSync(file, "utf8");
+  assert.match(contents, /^# .*Restricted/m);
+  assert.match(contents, /^# .*Request.*Chat Completions/m);
+  assert.match(contents, /^# .*--models.*Read.*List models.*optional/m);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.deepEqual(readSettings(file), settings);
+  writeSettings(file, readSettings(file));
+  assert.equal(readFileSync(file, "utf8").match(/Restricted/g)?.length, 1);
+  assert.deepEqual(readSettings(file), settings);
+
+  writeSettings(file, { ...settings, OPENAI_BASE_URL: "https://example.com/v1" });
+  assert.doesNotMatch(readFileSync(file, "utf8"), /platform\.openai\.com|Restricted/);
 });
 
 test("lists valid model names in alphabetical order", async () => {
