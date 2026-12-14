@@ -10,6 +10,8 @@ identifier; commits and internal maintenance are intentionally omitted.
 - Grammar notifications for invalid settings and HTTP 401, 403 or 404 now
   offer to open the active configuration with `xdg-open`. If the file is
   missing, the notification offers to start setup in a terminal.
+- Grammar's `--configure` now includes OpenAI key permissions in the settings
+  file when using the OpenAI API.
 
 ## 2026-12-06
 
